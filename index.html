@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HomeKitchen — Slot Booking SPA</title>
+  <!-- Tailwind CDN for quick dev; for production build Tailwind locally -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="description" content="Weekly Meal Slot Booking — Breakfast / Lunch / Dinner (Tailwind + Vanilla JS)">
+  <style>
+    /* small helpers */
+    .card-shadow { box-shadow: 0 6px 20px rgba(15,23,42,0.06); }
+    .selected-border { box-shadow: 0 0 0 3px rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.22); }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased">
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+      <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-yellow-400 rounded-full flex items-center justify-center text-white font-bold">HK</div>
+          <div>
+            <h1 class="text-lg font-semibold">HomeKitchen</h1>
+            <p class="text-xs text-gray-500">Book Breakfast · Lunch · Dinner — fixed slots</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="navHome" class="text-sm px-3 py-2 rounded hover:bg-gray-100">Home</button>
+          <button id="navPlanner" class="text-sm px-3 py-2 rounded hover:bg-gray-100">Planner</button>
+          <button id="navSummary" class="text-sm px-3 py-2 rounded hover:bg-gray-100">Summary</button>
+
+          <button id="cartBtn" class="relative bg-white border px-3 py-2 rounded-lg hover:shadow">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4"/></svg>
+            <span id="cartCount" class="ml-2 font-medium">0</span>
+          </button>
+
+          <button id="adminToggle" class="ml-2 bg-gray-800 text-white text-sm px-3 py-2 rounded">Admin</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="container mx-auto px-4 py-8 flex-1">
+
+      <!-- Landing -->
+      <section id="landing" class="max-w-4xl mx-auto text-center">
+        <div class="bg-white rounded-2xl card-shadow p-8 flex flex-col md:flex-row items-center gap-8">
+          <div class="flex-1 text-left">
+            <h2 class="text-3xl font-extrabold">Book meals for the week — simple slot booking</h2>
+            <p class="text-gray-600 mt-4">Choose Breakfast, Lunch and/or Dinner slots on days you want. Each slot shows the scheduled meal, image and price.</p>
+            <div class="mt-6 flex gap-3">
+              <button id="startPlanner" class="bg-emerald-500 text-white px-5 py-3 rounded-lg shadow hover:bg-emerald-600">Plan Your Week</button>
+              <button id="learnMore" class="bg-white border px-5 py-3 rounded-lg hover:shadow">How it works</button>
+            </div>
+          </div>
+          <div class="flex-1">
+            <img src="https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=900&q=60" alt="home cooked" class="rounded-xl w-full object-cover h-56 md:h-48" />
+          </div>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white p-6 rounded-xl card-shadow text-left">
+            <h3 class="font-semibold">Fixed daily slots</h3>
+            <p class="text-sm text-gray-500 mt-2">Each day has Breakfast, Lunch and Dinner at fixed times.</p>
+          </div>
+          <div class="bg-white p-6 rounded-xl card-shadow text-left">
+            <h3 class="font-semibold">See meal & price</h3>
+            <p class="text-sm text-gray-500 mt-2">Each slot displays meal image, name and price for clarity.</p>
+          </div>
+          <div class="bg-white p-6 rounded-xl card-shadow text-left">
+            <h3 class="font-semibold">Admin control</h3>
+            <p class="text-sm text-gray-500 mt-2">Admin can CRUD meals and assign them to any slot/day.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Planner: grid of days with 3 slots each -->
+      <section id="planner" class="hidden mt-6">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-2xl font-bold">Weekly Planner</h2>
+          <div class="text-sm text-gray-600">Select the slots (Breakfast/Lunch/Dinner) you want. Times are fixed.</div>
+        </div>
+
+        <div id="weekGrid" class="grid gap-4"></div>
+
+        <div class="mt-8 flex justify-between items-center">
+          <div>
+            <p class="text-sm text-gray-500">Selected slots: <span id="selectedCount">0</span></p>
+            <p class="text-lg font-semibold">Total: <span id="selectedTotal">₹0</span></p>
+          </div>
+          <div class="flex gap-3">
+            <button id="clearSelection" class="bg-white border px-4 py-2 rounded">Clear</button>
+            <button id="checkoutBtn" class="bg-emerald-600 text-white px-5 py-2 rounded">Checkout</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Summary -->
+      <section id="summary" class="hidden max-w-3xl mx-auto">
+        <h2 class="text-2xl font-bold mb-4">Your Selected Slots</h2>
+        <div id="selectionList" class="space-y-4"></div>
+
+        <div class="mt-6 bg-white p-4 rounded-lg card-shadow">
+          <p class="text-sm text-gray-600">Delivery window: <span id="deliveryWindow">—</span></p>
+          <div class="mt-4 flex justify-between items-center">
+            <div>
+              <p class="text-sm text-gray-600">Subtotal</p>
+              <p id="subtotal" class="text-xl font-semibold">₹0</p>
+            </div>
+            <div>
+              <button id="proceedToCheckout" class="bg-emerald-500 text-white px-4 py-2 rounded-lg">Proceed to Checkout</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Checkout -->
+      <section id="checkout" class="hidden max-w-2xl mx-auto">
+        <h2 class="text-2xl font-bold mb-4">Checkout</h2>
+        <form id="checkoutForm" class="space-y-4 bg-white p-6 rounded-lg card-shadow">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input name="name" placeholder="Full name" required class="border rounded px-3 py-2" />
+            <input name="phone" placeholder="Phone (10 digits)" required class="border rounded px-3 py-2" />
+          </div>
+          <input name="address" placeholder="Delivery address" required class="border rounded px-3 py-2 w-full" />
+          <input name="landmark" placeholder="Landmark (optional)" class="border rounded px-3 py-2 w-full" />
+          <textarea name="instructions" rows="3" placeholder="Delivery instructions (optional)" class="border rounded px-3 py-2 w-full"></textarea>
+
+          <div class="flex justify-between items-center">
+            <div>
+              <p class="text-sm text-gray-600">Total</p>
+              <p id="checkoutTotal" class="text-xl font-semibold">₹0</p>
+            </div>
+            <button type="submit" class="bg-emerald-500 text-white px-5 py-2 rounded-lg">Confirm Booking</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Confirmation -->
+      <section id="confirmation" class="hidden max-w-3xl mx-auto text-center">
+        <div class="bg-white p-8 rounded-lg card-shadow">
+          <h2 class="text-2xl font-extrabold">Booking Confirmed!</h2>
+          <p class="text-gray-600 mt-2">Thanks — your meal slots are booked.</p>
+          <div class="mt-4 text-left">
+            <p><strong>Booking ID:</strong> <span id="confirmOrderId">—</span></p>
+            <p><strong>Days & Slots:</strong> <span id="confirmDays">—</span></p>
+            <p class="mt-4 font-semibold">Total: <span id="confirmTotal">₹0</span></p>
+          </div>
+          <div class="mt-6">
+            <a id="confirmWhatsapp" class="inline-block bg-green-600 text-white px-4 py-2 rounded-lg" href="#" target="_blank">Notify via WhatsApp</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin -->
+      <section id="admin" class="hidden mt-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Menu CRUD -->
+          <div class="lg:col-span-1 bg-white p-4 rounded-lg card-shadow">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="font-semibold">Meals (CRUD)</h3>
+              <button id="newMealBtn" class="bg-emerald-500 text-white px-3 py-1 rounded">New</button>
+            </div>
+            <div id="mealList" class="space-y-3 max-h-96 overflow-auto"></div>
+          </div>
+
+          <!-- Schedule -->
+          <div class="lg:col-span-2 bg-white p-4 rounded-lg card-shadow">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="font-semibold">Weekly Schedule (Assign meals to slots)</h3>
+              <div class="text-sm text-gray-500">Set which meal appears in Breakfast / Lunch / Dinner for each day</div>
+            </div>
+            <div id="scheduleGrid" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-7 gap-3"></div>
+            <div class="mt-4 flex justify-end">
+              <button id="saveSchedule" class="bg-emerald-600 text-white px-4 py-2 rounded">Save Schedule</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t">
+      <div class="container mx-auto px-4 py-6 text-center text-sm text-gray-500">© HomeKitchen • Built with ❤️</div>
+    </footer>
+  </div>
+
+  <!-- Meal Modal (admin create/edit) -->
+  <div id="mealModal" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center hidden">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+      <h3 class="font-semibold mb-4" id="modalTitle">New Meal</h3>
+      <form id="mealForm" class="space-y-3">
+        <input name="id" type="hidden" />
+        <input name="name" placeholder="Meal name (e.g., Veg Thali)" required class="border rounded px-3 py-2 w-full" />
+        <input name="price" placeholder="Price (₹)" required type="number" class="border rounded px-3 py-2 w-full" />
+        <input name="type" placeholder="Type (Breakfast/Lunch/Dinner)" required class="border rounded px-3 py-2 w-full" />
+        <input name="time" placeholder="Slot time (e.g., 08:00-09:00)" class="border rounded px-3 py-2 w-full" />
+        <input name="img" placeholder="Image URL (optional)" class="border rounded px-3 py-2 w-full" />
+        <textarea name="desc" rows="3" placeholder="Description" class="border rounded px-3 py-2 w-full"></textarea>
+        <div class="flex justify-end gap-3">
+          <button type="button" id="cancelMeal" class="px-4 py-2 rounded border">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded bg-emerald-600 text-white">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+/* ----------------- CONFIG ----------------- */
+/* Replace these for production */
+const WEBHOOK_URL = 'REPLACE_WITH_YOUR_N8N_WEBHOOK_URL'; // POST order JSON here (optional)
+const ADMIN_KEY = 'admin123'; // simple admin toggle; replace or implement real auth
+/* ------------------------------------------ */
+
+/* Helpers */
+const qs = s => document.querySelector(s);
+const qsa = s => document.querySelectorAll(s);
+const DAYS_LABEL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const STORAGE = {
+  MEALS: 'hk_meals_v1',
+  SCHEDULE: 'hk_schedule_v1',
+  SELECTIONS: 'hk_sel_v1',
+  ORDERS: 'hk_orders_v1'
+};
+
+/* Default sample meals */
+const DEFAULT_MEALS = [
+  { id: 1, name: 'Idly + Sambar', price: 60, type: 'Breakfast', time: '08:00-09:00', img:'', desc:'Soft idlys served with sambar.' },
+  { id: 2, name: 'Upma', price: 55, type: 'Breakfast', time: '08:00-09:00', img:'', desc:'Light upma with veggies.' },
+  { id: 3, name: 'Veg Thali', price: 130, type: 'Lunch', time: '12:30-14:00', img:'', desc:'Rice, dal, sabzi, roti.' },
+  { id: 4, name: 'Chicken Meal', price: 180, type: 'Lunch', time: '12:30-14:00', img:'', desc:'Chicken curry with rice.' },
+  { id: 5, name: 'Light Dinner', price: 100, type: 'Dinner', time: '19:30-21:00', img:'', desc:'Chapati, sabzi and salad.' },
+  { id: 6, name: 'Soup + Bread', price: 90, type: 'Dinner', time: '19:30-21:00', img:'', desc:'Warm soup with bread.' }
+];
+
+/* Application state */
+let state = {
+  meals: JSON.parse(localStorage.getItem(STORAGE.MEALS) || 'null') || DEFAULT_MEALS,
+  // schedule: dayName -> { breakfast: mealId, lunch: mealId, dinner: mealId }
+  schedule: JSON.parse(localStorage.getItem(STORAGE.SCHEDULE) || 'null') || {},
+  // selections: [{ date:'2025-12-03', day:'Wednesday', slot:'Breakfast', mealId: 1 }]
+  selections: JSON.parse(localStorage.getItem(STORAGE.SELECTIONS) || 'null') || [],
+  orders: JSON.parse(localStorage.getItem(STORAGE.ORDERS) || 'null') || []
+};
+
+/* Persistence */
+function saveMeals(){ localStorage.setItem(STORAGE.MEALS, JSON.stringify(state.meals)); }
+function saveSchedule(){ localStorage.setItem(STORAGE.SCHEDULE, JSON.stringify(state.schedule)); }
+function saveSelections(){ localStorage.setItem(STORAGE.SELECTIONS, JSON.stringify(state.selections)); }
+function saveOrders(){ localStorage.setItem(STORAGE.ORDERS, JSON.stringify(state.orders)); }
+
+/* UI Init */
+function init(){
+  // nav
+  qs('#navHome').addEventListener('click', ()=> showSection('landing'));
+  qs('#navPlanner').addEventListener('click', ()=> { showSection('planner'); renderWeekGrid(); });
+  qs('#navSummary').addEventListener('click', ()=> showSection('summary'));
+  qs('#startPlanner').addEventListener('click', ()=> { showSection('planner'); renderWeekGrid(); });
+  qs('#learnMore').addEventListener('click', ()=> alert('Select slots you want → Checkout → We deliver.'));
+  qs('#cartBtn').addEventListener('click', ()=> { showSection('summary'); renderSummary(); });
+  qs('#startPlanner').addEventListener('click', renderWeekGrid);
+
+  // planner controls
+  qs('#clearSelection').addEventListener('click', ()=> { state.selections=[]; saveSelections(); renderWeekGrid(); renderSummary(); updateCartCount(); });
+  qs('#checkoutBtn').addEventListener('click', ()=> { showSection('summary'); renderSummary(); });
+
+  // summary controls
+  qs('#proceedToCheckout').addEventListener('click', ()=> { showSection('checkout'); updateCheckoutTotal(); });
+
+  // checkout
+  qs('#checkoutForm').addEventListener('submit', handleCheckout);
+
+  // admin toggle & admin UI
+  qs('#adminToggle').addEventListener('click', ()=> toggleAdmin());
+  qs('#newMealBtn')?.addEventListener('click', ()=> openMealModal());
+  qs('#cancelMeal').addEventListener('click', closeMealModal);
+  qs('#mealForm').addEventListener('submit', handleMealForm);
+  qs('#saveSchedule').addEventListener('click', ()=> { saveSchedule(); alert('Schedule saved.'); });
+
+  // initial render
+  renderWeekGrid();
+  renderSummary();
+  renderAdminMeals();
+  renderScheduleEditor();
+  updateCartCount();
+  showSection('landing');
+}
+
+/* show/hide sections */
+function showSection(id){
+  ['landing','planner','summary','checkout','confirmation','admin'].forEach(s=> {
+    const el = qs('#'+s);
+    if(el) el.classList.add('hidden');
+  });
+  const sec = qs('#'+id);
+  if(sec) sec.classList.remove('hidden');
+  if(id==='planner') renderWeekGrid();
+  if(id==='summary') renderSummary();
+}
+
+/* Render Week Grid: upcoming 7 days from today */
+function renderWeekGrid(){
+  const grid = qs('#weekGrid');
+  grid.innerHTML = '';
+
+  const today = new Date();
+  for(let i=0;i<7;i++){
+    const d = new Date(); d.setDate(today.getDate() + i);
+    const iso = d.toISOString().split('T')[0];
+    const jsDay = d.getDay(); // 0 Sun .. 6 Sat
+    const dayLabel = DAYS_LABEL[jsDay];
+
+    // meal IDs for this day from schedule
+    const slotMealIds = {
+      Breakfast: state.schedule[dayLabel]?.Breakfast || null,
+      Lunch: state.schedule[dayLabel]?.Lunch || null,
+      Dinner: state.schedule[dayLabel]?.Dinner || null
+    };
+
+    const card = document.createElement('div');
+    card.className = 'bg-white p-4 rounded-lg card-shadow flex flex-col gap-3';
+    let slotsHtml = '';
+    ['Breakfast','Lunch','Dinner'].forEach(slot=>{
+      const mid = slotMealIds[slot];
+      const meal = state.meals.find(m=>m.id===mid);
+      const isSelected = state.selections.some(s=> s.date===iso && s.slot===slot);
+      slotsHtml += `
+        <div class="flex items-center gap-3 p-2 rounded ${isSelected ? 'selected-border' : ''}">
+          <img src="${meal?.img || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=60'}" alt="${meal?.name||'No meal'}" class="w-16 h-12 object-cover rounded" />
+          <div class="flex-1 text-left">
+            <div class="text-sm text-gray-500">${slot} • <span class="text-xs">${meal?.time || '—'}</span></div>
+            <div class="font-semibold">${meal?.name || 'No meal scheduled'}</div>
+            <div class="text-xs text-gray-500">${meal?.desc || ''}</div>
+          </div>
+          <div class="text-right">
+            <div class="font-semibold">${meal ? '₹'+meal.price : '—'}</div>
+            <button class="mt-2 selectSlotBtn px-3 py-1 rounded ${isSelected ? 'bg-emerald-600 text-white' : 'border bg-white'}" data-date="${iso}" data-day="${dayLabel}" data-slot="${slot}" ${meal? '' : 'disabled'}>
+              ${isSelected ? 'Selected' : 'Select'}
+            </button>
+          </div>
+        </div>
+      `;
+    });
+
+    card.innerHTML = `
+      <div class="flex justify-between items-center">
+        <div>
+          <div class="text-sm text-gray-500">${dayLabel}</div>
+          <div class="text-xs text-gray-400">${iso}</div>
+        </div>
+        <div class="text-sm text-gray-600">${d.toLocaleDateString()}</div>
+      </div>
+      <div class="mt-2 space-y-2">${slotsHtml}</div>
+    `;
+    grid.appendChild(card);
+  }
+
+  // attach listeners to select buttons
+  qsa('.selectSlotBtn').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      const btn = e.currentTarget;
+      const date = btn.dataset.date;
+      const day = btn.dataset.day;
+      const slot = btn.dataset.slot;
+      // find meal id
+      const mealId = state.schedule[day] ? state.schedule[day][slot] : null;
+      if(!mealId) return alert('No meal scheduled for this slot.');
+      // toggle selection
+      const idx = state.selections.findIndex(s => s.date===date && s.slot===slot);
+      if(idx>=0) state.selections.splice(idx,1);
+      else state.selections.push({ date, day, slot, mealId });
+      saveSelections();
+      renderWeekGrid();
+      renderSummary();
+      updateCartCount();
+    });
+  });
+
+  // update summary numbers
+  qs('#selectedCount').textContent = state.selections.length;
+  qs('#selectedTotal').textContent = '₹' + state.selections.reduce((s,sel)=> s + (state.meals.find(m=>m.id===sel.mealId)?.price || 0), 0);
+}
+
+/* Summary rendering */
+function renderSummary(){
+  const list = qs('#selectionList'); list.innerHTML = '';
+  if(state.selections.length===0){
+    list.innerHTML = '<p class="text-gray-500">No slots selected. Choose Breakfast/Lunch/Dinner from planner.</p>';
+    qs('#subtotal').textContent = '₹0';
+    qs('#deliveryWindow').textContent = '—';
+    return;
+  }
+  state.selections.sort((a,b)=> a.date.localeCompare(b.date));
+  state.selections.forEach(sel=>{
+    const meal = state.meals.find(m=>m.id===sel.mealId);
+    const div = document.createElement('div');
+    div.className = 'bg-white p-3 rounded-lg flex items-center justify-between card-shadow';
+    div.innerHTML = `<div><div class="font-semibold">${sel.day} • ${sel.slot} — ${sel.date}</div><div class="text-sm text-gray-500">${meal?.name || '—'}</div></div><div class="text-right"><div class="font-semibold">₹${meal?.price || 0}</div><button class="ml-4 text-sm text-red-500 removeSel" data-date="${sel.date}" data-slot="${sel.slot}">Remove</button></div>`;
+    list.appendChild(div);
+  });
+  qsa('.removeSel').forEach(b=> b.addEventListener('click', (e)=>{
+    const date = e.currentTarget.dataset.date;
+    const slot = e.currentTarget.dataset.slot;
+    state.selections = state.selections.filter(s=> !(s.date===date && s.slot===slot) );
+    saveSelections(); renderSummary(); renderWeekGrid(); updateCartCount();
+  }));
+
+  const subtotal = state.selections.reduce((s,sel)=> s + (state.meals.find(m=>m.id===sel.mealId)?.price || 0), 0);
+  qs('#subtotal').textContent = '₹' + subtotal;
+  const dates = state.selections.map(s=> s.date ).sort();
+  qs('#deliveryWindow').textContent = dates[0] + ' → ' + dates[dates.length-1];
+}
+
+/* Checkout total update */
+function updateCheckoutTotal(){
+  const total = state.selections.reduce((s,sel)=> s + (state.meals.find(m=>m.id===sel.mealId)?.price || 0), 0);
+  qs('#checkoutTotal').textContent = '₹' + total;
+}
+
+/* handle checkout submission (send to webhook & save locally) */
+async function handleCheckout(e){
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const user = Object.fromEntries(fd.entries());
+  if(state.selections.length===0) return alert('No slots selected.');
+
+  const order = {
+    id: 'HK' + Date.now().toString(36).toUpperCase().slice(-8),
+    customer: user,
+    slots: state.selections.map(s => ({
+      date: s.date,
+      day: s.day,
+      slot: s.slot,
+      meal: state.meals.find(m=>m.id===s.mealId)?.name || '—',
+      price: state.meals.find(m=>m.id===s.mealId)?.price || 0
+    })),
+    total: state.selections.reduce((t,s)=> t + (state.meals.find(m=>m.id===s.mealId)?.price || 0), 0),
+    createdAt: new Date().toISOString()
+  };
+
+  const submitBtn = e.submitter; submitBtn.disabled = true; submitBtn.textContent = 'Placing...';
+  try{
+    if(WEBHOOK_URL && WEBHOOK_URL !== 'REPLACE_WITH_YOUR_N8N_WEBHOOK_URL'){
+      await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(order)
+      });
+    } else {
+      console.warn('Webhook disabled / not configured.');
+    }
+
+    // save order locally
+    state.orders.push(order); saveOrders();
+
+    // show confirmation
+    showConfirmation(order);
+
+    // clear selections
+    state.selections = []; saveSelections(); renderWeekGrid(); renderSummary(); updateCartCount();
+    e.target.reset();
+  } catch(err){
+    console.error(err); alert('Failed to place booking. Try again.');
+  } finally {
+    submitBtn.disabled = false; submitBtn.textContent = 'Confirm Booking';
+  }
+}
+
+function showConfirmation(order){
+  showSection('confirmation');
+  qs('#confirmOrderId').textContent = order.id;
+  qs('#confirmDays').textContent = order.slots.map(s=> `${s.day}(${s.slot})` ).join(', ');
+  qs('#confirmTotal').textContent = '₹' + order.total;
+  const msg = encodeURIComponent(`Hi, my booking ${order.id} for ${order.slots.length} slots. Total ₹${order.total}`);
+  qs('#confirmWhatsapp').href = 'https://wa.me/?text=' + msg;
+}
+
+/* Admin: Meals CRUD rendering */
+function renderAdminMeals(){
+  const list = qs('#mealList'); list.innerHTML = '';
+  state.meals.forEach(meal=>{
+    const div = document.createElement('div');
+    div.className = 'p-3 rounded border flex items-start justify-between gap-3';
+    div.innerHTML = `<div><div class="font-semibold">${meal.name}</div><div class="text-sm text-gray-500">₹${meal.price} • ${meal.type} • ${meal.time || ''}</div><div class="text-xs text-gray-400">${meal.desc || ''}</div></div><div class="flex flex-col gap-2"><button class="editMeal text-sm bg-yellow-400 px-2 py-1 rounded" data-id="${meal.id}">Edit</button><button class="deleteMeal text-sm bg-red-500 text-white px-2 py-1 rounded" data-id="${meal.id}">Delete</button></div>`;
+    list.appendChild(div);
+  });
+  qsa('.editMeal').forEach(b=> b.addEventListener('click', e=> openMealModal(Number(e.currentTarget.dataset.id))));
+  qsa('.deleteMeal').forEach(b=> b.addEventListener('click', e=>{
+    const id = Number(e.currentTarget.dataset.id);
+    if(confirm('Delete this meal?')){ state.meals = state.meals.filter(m=>m.id!==id); saveMeals(); renderAdminMeals(); renderScheduleEditor(); }
+  }));
+}
+
+/* Admin: open/close meal modal */
+function openMealModal(id=null){
+  const modal = qs('#mealModal'); modal.classList.remove('hidden');
+  const form = qs('#mealForm'); form.reset();
+  qs('#modalTitle').textContent = id ? 'Edit Meal' : 'New Meal';
+  if(id){
+    const m = state.meals.find(x=>x.id===id);
+    form.id.value = m.id; form.name.value = m.name; form.price.value = m.price; form.type.value = m.type; form.time.value = m.time; form.img.value = m.img; form.desc.value = m.desc;
+  }
+}
+function closeMealModal(){ qs('#mealModal').classList.add('hidden'); }
+
+/* handle meal form submit (create/update) */
+function handleMealForm(e){
+  e.preventDefault();
+  const fd = new FormData(e.target); const data = Object.fromEntries(fd.entries());
+  if(data.id){
+    const id = Number(data.id);
+    const idx = state.meals.findIndex(m=>m.id===id);
+    state.meals[idx] = { id, name: data.name, price: Number(data.price), type: data.type, time: data.time, img: data.img, desc: data.desc };
+  } else {
+    const newId = state.meals.length ? Math.max(...state.meals.map(m=>m.id))+1 : 1;
+    state.meals.push({ id: newId, name: data.name, price: Number(data.price), type: data.type, time: data.time, img: data.img, desc: data.desc });
+  }
+  saveMeals(); renderAdminMeals(); renderScheduleEditor(); closeMealModal();
+}
+
+/* Admin: render schedule editor (assign meals to day/slot) */
+function renderScheduleEditor(){
+  const grid = qs('#scheduleGrid'); grid.innerHTML = '';
+  // ensure schedule has days entries
+  for(const day of DAYS_LABEL) if(!state.schedule[day]) state.schedule[day] = { Breakfast: null, Lunch: null, Dinner: null };
+
+  // for each day, create a tile with 3 selects
+  for(const day of DAYS_LABEL){
+    const tile = document.createElement('div');
+    tile.className = 'p-3 rounded border bg-gray-50 flex flex-col gap-2';
+    const selects = ['Breakfast','Lunch','Dinner'].map(slot=>{
+      const sel = `<select class="assignSel border rounded px-2 py-1 w-full" data-day="${day}" data-slot="${slot}"><option value="">-- ${slot} --</option>${state.meals.filter(m=>m.type.toLowerCase()===slot.toLowerCase()).map(m=>`<option value="${m.id}" ${state.schedule[day][slot]===m.id ? 'selected' : '' }>${m.name} — ₹${m.price}</option>`).join('')}</select>`;
+      return sel;
+    }).join('');
+    tile.innerHTML = `<div class="font-semibold">${day}</div>${selects}`;
+    grid.appendChild(tile);
+  }
+
+  qsa('.assignSel').forEach(s=>{
+    s.addEventListener('change', e=>{
+      const day = e.currentTarget.dataset.day;
+      const slot = e.currentTarget.dataset.slot;
+      const val = e.currentTarget.value;
+      if(val) state.schedule[day][slot] = Number(val); else state.schedule[day][slot] = null;
+      saveSchedule();
+    });
+  });
+}
+
+/* Admin toggle (very simple prompt-based) */
+function toggleAdmin(){
+  const key = prompt('Enter admin key:');
+  if(key === ADMIN_KEY){
+    // show admin section
+    qs('#admin').classList.toggle('hidden');
+    showSection('admin');
+    renderAdminMeals(); renderScheduleEditor();
+  } else {
+    alert('Incorrect admin key.');
+  }
+}
+
+/* update visible cart count */
+function updateCartCount(){
+  qs('#cartCount').textContent = state.selections.length;
+}
+
+/* initialize app */
+init();
+
+</script>
+</body>
+</html>
